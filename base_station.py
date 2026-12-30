@@ -8,13 +8,16 @@ import serial
 
 # Enable VT100 ANSI escape sequence support on Windows terminal
 if sys.platform == "win32":
-    os.system("")
+    import ctypes
+    kernel32 = ctypes.windll.kernel32
+    # -11 = STD_OUTPUT_HANDLE
+    handle = kernel32.GetStdHandle(-11)
+    mode = ctypes.c_ulong()
+    kernel32.GetConsoleMode(handle, ctypes.byref(mode))
+    # 0x0004 = ENABLE_VIRTUAL_TERMINAL_PROCESSING
+    kernel32.SetConsoleMode(handle, mode.value | 0x0004)
 
-<<<<<<< HEAD
-SERIAL_PORT = "COM40"  # Adjust for your OS ('/dev/ttyUSB0' or '/dev/ttyACM0')
-=======
-SERIAL_PORT = "COM41"  # Adjust for your OS ('/dev/ttyUSB0' or '/dev/ttyACM0')
->>>>>>> 4ac6f7bfdbb98c740b22c77695bfc2f7b5d0b95b
+SERIAL_PORT = "COM4"  # Adjust for your OS ('/dev/ttyUSB0' or '/dev/ttyACM0')
 BAUD_RATE = 115200
 
 FLIGHT_LOG_PATH = "flight.log"  # wiped at the start of each run, then appended to

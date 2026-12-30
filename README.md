@@ -2,17 +2,17 @@
 
 A vision-tracking, IMU-stabilized blimp controlled wirelessly from a keyboard, built on two ESP32 boards linked over **ESP-NOW** and bridged to a PC over **USB serial**.
 
-```
- ┌──────────────┐   USB Serial    ┌────────────────┐   ESP-NOW (2.4GHz)   ┌──────────────┐
- │ base_station │ <────wired────> │  Base Station  │ <──────wireless─────>│    Blimp     │
- │     .py      │  (keyboard in,  │    (ESP32)     │   telemetry / ctrl   │   (ESP32)    │
- │   (your PC)  │  telemetry out) │base_station.ino│                      │  blimp.ino   │
- └──────────────┘                 └────────────────┘                      └──────┬───────┘
-                                                                                 │
-                                                    ┌────────────────┬───────────┴──────────┬─────────────────────┐
-                                                    │                │                      │                     │
-                                                Vision (cam)      IMU (MPU6050)         State Machine          4x Motors
-                                                Vision.cpp/h      IMU.cpp/h           StateMachine.cpp/h      (analogWrite)
+```mermaid
+flowchart LR
+    PC["base_station.py<br/>(your PC)"]
+    BS["Base Station (ESP32)<br/>base_station.ino"]
+    BL["Blimp (ESP32)<br/>blimp.ino"]
+    PC <-->|"USB Serial<br/>(keyboard in, telemetry out)"| BS
+    BS <-->|"ESP-NOW 2.4 GHz<br/>telemetry / ctrl"| BL
+    BL --- V["Vision (cam)<br/>Vision.cpp/h"]
+    BL --- I["IMU (MPU6050)<br/>IMU.cpp/h"]
+    BL --- S["State Machine<br/>StateMachine.cpp/h"]
+    BL --- M["4x Motors<br/>(analogWrite)"]
 ```
 
 ## How it works
@@ -23,18 +23,69 @@ A vision-tracking, IMU-stabilized blimp controlled wirelessly from a keyboard, b
 
 ## Repository contents
 
+```
+ESP-FLY-BLIMP-WITH-CAM/
+├── src/        # Arduino library code for the blimp firmware
+├── examples/   # Flashable sketches and their PC-side scripts
+├── hardware/   # 3D-printable parts (STL) and CAD sources (STEP)
+├── videos/     # Build, design-review, and test videos (MP4)
+├── base_station.py, base_station_GUI.py, blimp_dashboard.py   # PC ground-control tools
+├── flight*.log # Recorded flight telemetry (flight_sample0/1.log are samples)
+└── library.properties
+```
+
+### `src/` — blimp library (runs on Blimp ESP32)
+
+| File | Purpose |
+|---|---|
+| `StateMachine.h` / `StateMachine.cpp` | Autonomous state machine managing target tracking (yaw & pitch), waypoint turning, and searching |
+| `Vision.h` / `Vision.cpp` | OV-series camera capture, Lab-color thresholding, blob tracking, pixel area accumulation, ROI locking |
+| `IMU.h` / `IMU.cpp` | MPU6050 accelerometer/gyro readout |
+| `motor.h` / `motor.cpp` | Defines `MotorData` outputs (M1–M4) and helper functions shared with telemetry |
+| `BatteryMonitor.h` / `BatteryMonitor.cpp` | Reads battery voltage via resistive divider, samples ADC, and reports reconstructed pack voltage |
+
+### `examples/` — sketches and companion scripts
+
+| Path | Runs on | Purpose |
+|---|---|---|
+| `examples/blimp/blimp.ino` | Blimp ESP32 | Main control loop, sensor sampling, ESP-NOW telemetry/control, and motor PWM updates |
+| `examples/base_station/base_station.ino` | Base station ESP32 | Serial ⇄ ESP-NOW protocol bridge |
+| `examples/calibrate/calibrate.ino` | Blimp ESP32 | Standalone camera streamer — outputs JPEG frames over serial |
+| `examples/calibrate/calibrate.py` | PC | Live LAB color-mask tuner for dialing in `THRESHOLD_BLIMP` |
+| `examples/visionBase/visionBase.ino` | Blimp ESP32 | Vision debug sketch — streams JPEG frames with blob data (`DEBUG_STREAM`, optionally masked via `MASKED_DEBUG_STREAM`) or high-rate blob data only over serial |
+| `examples/visionBase/visionBase.py` | PC | Reads the `visionBase` serial stream (set `SERIAL_PORT` at the top of the file), shows the decoded JPEG frames in an OpenCV window (`q` to quit), and prints each frame's blob values `[x, y, cx, cy, w, h, pixels]` with a timestamp |
+
+### `hardware/` — 3D-printable parts
+
+STL files for printing and matching STEP files for editing in CAD:
+
+| Part | Files |
+|---|---|
+| Board Housing | `Board Housing.stl` / `.step` |
+| Large Battery Holder | `Large Battery Holder.stl` / `.step` |
+| Small Battery Holder | `Small Battery Holder.stl` / `.step` |
+
+The full assembly is also available in the [Onshape CAD model](https://cad.onshape.com/documents/6abb47ea8df48ed88ff41eff/w/e55858d9c5f248cb883d609c/e/1d23eafa7f8f630fb687ec6b) (see Hardware below).
+
+### `videos/` — build and test videos
+
+| File | Length | Subject |
+|---|---|---|
+| `FrameDesignReview.mp4` | ~1 min 16 s | Frame design review |
+| `PartialBuildGuide.mp4` | ~4 min 18 s | Partial build guide |
+| `MotorTest.mp4` | ~4 s | Motor test |
+| `TestFlight1.mp4` | ~2 s | Test flight 1 |
+| `TestFlight2.mp4` | ~10 s | Test flight 2 |
+
+### Root — PC ground-control tools and logs
+
 | File | Runs on | Purpose |
 |---|---|---|
-| `blimp.ino` | Blimp ESP32 | Main control loop, sensor sampling, ESP-NOW telemetry/control, and motor PWM updates |
-| `StateMachine.h` / `StateMachine.cpp` | Blimp ESP32 | Autonomous state machine managing target tracking (yaw & pitch), waypoint turning, and searching |
-| `Vision.h` / `Vision.cpp` | Blimp ESP32 | OV-series camera capture, Lab-color thresholding, blob tracking, pixel area accumulation, ROI locking |
-| `IMU.h` / `IMU.cpp` | Blimp ESP32 | MPU6050 accelerometer/gyro readout |
-| `Motor.h` / `Motor.cpp` | Blimp ESP32 | Defines `MotorData` outputs (M1–M4) and helper functions shared with telemetry |
-| `BatteryMonitor.h` / `BatteryMonitor.cpp` | Blimp ESP32 | Reads battery voltage via resistive divider, samples ADC, and reports reconstructed pack voltage |
-| `base_station.ino` | Base station ESP32 | Serial ⇄ ESP-NOW protocol bridge |
-| `base_station.py` | PC | Keyboard/Xbox controller input, serial framing, live telemetry/latency dashboard |
-| `calibrate.ino` | Blimp ESP32 | Standalone camera streamer — outputs JPEG frames over serial |
-| `calibrate.py` | PC | Live LAB color-mask tuner for dialing in `THRESHOLD_BLIMP` |
+| `base_station.py` | PC | Keyboard/Xbox controller input, serial framing, live telemetry/latency dashboard; writes `flight.log` |
+| `base_station_GUI.py` | PC | Graphical drop-in replacement for `base_station.py` with the full `blimp_dashboard.py` panel set |
+| `blimp_dashboard.py` | PC | pygame telemetry visualizer: replay a `flight.log` or view live telemetry |
+| `flight.log`, `flight_sample0.log`, `flight_sample1.log` | — | Recorded flight telemetry for replay in the dashboard |
+| `library.properties` | — | Arduino library metadata |
 
 ## Hardware
 
@@ -43,8 +94,8 @@ A vision-tracking, IMU-stabilized blimp controlled wirelessly from a keyboard, b
 | Motor | Function | GPIO | Propeller |
 |---|---|---|---|
 | M1 | Front Left | 7 | CCW |
-| M2 | Rear Left/Top | 4 | CCW |
-| M3 | Rear Right/Bottom | 3 | CW |
+| M2 | Top | 4 | CCW |
+| M3 | /Bottom | 3 | CW |
 | M4 | Front Right | 1 | CW |
 
 - Camera: OV-series module wired per `Vision.h` pin map (XCLK=10, PCLK=13, VSYNC=38, HREF=47, SIOD=40, SIOC=39, D0–D7 as defined), status LED on GPIO 21.
