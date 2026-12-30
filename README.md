@@ -57,15 +57,16 @@ ESP-FLY-BLIMP-WITH-CAM/
 
 ### `hardware/` — 3D-printable parts
 
-STL files for printing and matching STEP files for editing in CAD:
+STL files for printing, with STEP files for editing in CAD where available:
 
-| Part | Files |
-|---|---|
-| Board Housing | `Board Housing.stl` / `.step` |
-| Large Battery Holder | `Large Battery Holder.stl` / `.step` |
-| Small Battery Holder | `Small Battery Holder.stl` / `.step` |
+| Version | Part | Files |
+|---|---|---|
+| v2 | Drone Frame v2 | `Drone Frame v2.stl` |
+| v2 | 750mAh Battery Holder | `750mAh Battery Holder.stl` |
+| v1 | Drone Frame v1 | `Drone Frame v1.stl` / `.step` |
+| v1 | 500mAh Battery Holder | `500mAh Battery Holder.stl` / `.step` |
 
-The full assembly is also available in the [Onshape CAD model](https://cad.onshape.com/documents/6abb47ea8df48ed88ff41eff/w/e55858d9c5f248cb883d609c/e/1d23eafa7f8f630fb687ec6b) (see Hardware below).
+The v2 parts are STL only for now (no STEP files yet). The v2 parts are modeled in their own [Onshape CAD model](https://cad.onshape.com/documents/1b277b9e74a352a53e8198cd/w/4b87dc2997cfe2a04812806f/e/68afa61ebea98052f5b6cabc); the v1 parts are in the [v1 Onshape model](https://cad.onshape.com/documents/6abb47ea8df48ed88ff41eff/w/e55858d9c5f248cb883d609c/e/1d23eafa7f8f630fb687ec6b). See Hardware below.
 
 ### `videos/` — build and test videos
 
@@ -103,7 +104,10 @@ The full assembly is also available in the [Onshape CAD model](https://cad.onsha
 - Battery voltage sensing: resistive divider from `Vbat` to GPIO 2. Polled every `BATTERY_READ_INTERVAL_MS` (500 ms) and attached to `TelemetryPacket` as `battVoltage`.
 - Balloon: 24-36 inch 2-sheet Foil Balloon.
 - Frame: PLA printed structure.
-- Current CAD Model: https://cad.onshape.com/documents/6abb47ea8df48ed88ff41eff/w/e55858d9c5f248cb883d609c/e/1d23eafa7f8f630fb687ec6b
+- CAD models (Onshape):
+  - v2 parts (Drone Frame v2, 750mAh Battery Holder): https://cad.onshape.com/documents/1b277b9e74a352a53e8198cd/w/4b87dc2997cfe2a04812806f/e/68afa61ebea98052f5b6cabc
+  - v1 parts (Drone Frame v1, 500mAh Battery Holder): https://cad.onshape.com/documents/6abb47ea8df48ed88ff41eff/w/e55858d9c5f248cb883d609c/e/1d23eafa7f8f630fb687ec6b
+- Battery: the v2 design uses a 750mAh battery (holder in `hardware/`); v1 uses a 500mAh battery.
 
 **Base station ESP32**
 - ESP32-S3 board connected via USB serial to PC.
